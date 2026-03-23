@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Infopark Job Tracker</title>
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"
+    />
+    <style>
+      body {
+        background-color: #f4f7f6;
+        font-family: "Inter", sans-serif;
+      }
+
+      /* Responsive Card Padding */
+      .main-card {
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        padding: 1rem;
+      }
+
+      @media (min-width: 768px) {
+        .main-card {
+          padding: 2rem;
+        }
+      }
+
+      /* Search box styling */
+      .search-box {
+        border-radius: 20px;
+        padding-left: 1.2rem;
+      }
+
+      /* Make table text smaller on mobile to fit more data */
+      @media (max-width: 576px) {
+        .table {
+          font-size: 0.85rem;
+        }
+        .btn-sm {
+          padding: 0.25rem 0.5rem;
+          font-size: 0.75rem;
+        }
+        h1 {
+          font-size: 1.5rem;
+        }
+      }
+
+      /* Loading state */
+      .loading-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(255, 255, 255, 0.8);
+        display: none;
+        justify-content: center;
+        align-items: center;
+        z-index: 9999;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="loader" class="loading-overlay">
+      <div class="text-center">
+        <div class="spinner-border text-primary" role="status"></div>
+        <p class="mt-2 fw-bold">
+          Gettings new jobs... Please stay on this page.
+        </p>
+      </div>
+    </div>
+
+    <div class="container py-3 py-md-5">
+      <div class="row g-3 mb-4 align-items-center">
+        <div class="col-12 col-md-4">
+          <h1 class="h3 fw-bold text-dark m-0 text-center text-md-start">
+            Infopark Jobs
+          </h1>
+        </div>
+        <div class="col-12 col-md-5">
+          <input
+            type="text"
+            id="searchInput"
+            class="form-control search-box shadow-sm"
+            placeholder="Search title, company..."
+          />
+        </div>
+        <div class="col-12 col-md-3 text-center text-md-end">
+          <a
+            href="{{ url_for('run_scraper') }}"
+            class="btn btn-primary w-100 w-md-auto rounded-pill px-4 shadow-sm"
+            id="scrapeBtn"
+          >
+            Update Jobs
+          </a>
+        </div>
+      </div>
+
+      {% with messages = get_flashed_messages(with_categories=true) %} {% if
+      messages %} {% for category, message in messages %}
+      <div
+        class="alert alert-{{ category }} alert-dismissible fade show border-0 shadow-sm mb-4"
+      >
+        {{ message }}
+        <button
+          type="button"
+          class="btn-close"
+          data-bs-dismiss="alert"
+        ></button>
+      </div>
+      {% endfor %} {% endif %} {% endwith %}
+
+      <div class="main-card">
+        <div class="table-responsive">
+          <table class="table align-middle" id="jobTable">
+            <thead class="table-light">
+              <tr class="small fw-bold text-uppercase text-muted">
+                <th>Date</th>
+                <th>Job Details</th>
+                <th class="d-none d-lg-table-cell">Deadline</th>
+                <th class="text-end">Action</th>
+              </tr>
+            </thead>
+            <tbody id="tableBody">
+              {% for job in jobs %}
+              <tr class="job-row">
+                <td style="white-space: nowrap">
+                  <span class="text-muted small">{{ job.date }}</span>
+                </td>
+                <td>
+                  <div class="fw-bold text-primary d-flex align-items-center">
+                    {{ job.title }} {% if job.is_new %}
+                    <span
+                      class="badge rounded-pill bg-danger ms-2"
+                      style="font-size: 0.65rem; letter-spacing: 0.5px"
+                      >NEW</span
+                    >
+                    {% endif %}
+                  </div>
+                  <div class="text-secondary small">{{ job.company }}</div>
+                </td>
+                <td class="d-none d-lg-table-cell">
+                  <small class="text-muted">{{ job.last_date }}</small>
+                </td>
+                <td class="text-end">
+                  <a
+                    href="{{ job.link }}"
+                    target="_blank"
+                    class="btn btn-sm btn-outline-primary rounded-pill"
+                    >View</a
+                  >
+                </td>
+              </tr>
+              {% else %}
+              <tr>
+                <td colspan="5" class="text-center py-5 text-muted">
+                  No data. Click Update.
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+          <div id="noResults" class="text-center py-4 d-none text-muted small">
+            No matches found.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // Live Search
+      document
+        .getElementById("searchInput")
+        .addEventListener("input", function () {
+          let filter = this.value.toLowerCase();
+          let rows = document.querySelectorAll("#tableBody tr");
+          let hasVisibleRows = false;
+
+          rows.forEach((row) => {
+            let text = row.innerText.toLowerCase();
+            if (text.includes(filter)) {
+              row.style.display = "";
+              hasVisibleRows = true;
+            } else {
+              row.style.display = "none";
+            }
+          });
+          document
+            .getElementById("noResults")
+            .classList.toggle("d-none", hasVisibleRows);
+        });
+
+      // Mobile-friendly loading state
+      document.getElementById("scrapeBtn").onclick = function () {
+        document.getElementById("loader").style.display = "flex";
+        this.classList.add("disabled");
+      };
+    </script>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  </body>
+</html>
